@@ -1,15 +1,109 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>About</title>
+    <title>About — qrcode4payment</title>
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/assets/css/styles.css">
   </head>
   <body>
-    <h1>About</h1>
-    <p><a href="/">Back home</a></p>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a href="/" class="brand">
+          <span class="brand-mark" aria-hidden="true">QR</span>
+          <span class="brand-name">qrcode4payment</span>
+        </a>
+        <nav>
+          <a href="/">Generator</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="prose">
+      <h1>About qrcode4payment</h1>
+
+      <p>
+        <strong>qrcode4payment</strong> is a small, single-page tool that
+        generates valid <strong>Swiss QR-bill</strong> payment QR codes
+        directly in your browser. There is no backend, no account, no
+        analytics; nothing you enter on the form is sent anywhere.
+      </p>
+
+      <h2>What is a Swiss QR-bill?</h2>
+      <p>
+        The QR-bill is the Swiss payment slip that replaced the orange and red
+        slips in 2020. It contains all the information a payer needs (account,
+        amount, reference, message) inside a single QR code with a distinctive
+        Swiss-cross overlay. Every Swiss eBanking app can read it; scan the
+        code and the payment form is pre-filled.
+      </p>
+
+      <h2>Which standard does this site implement?</h2>
+      <p>
+        The site follows the
+        <a href="https://www.paymentstandards.ch/" rel="noreferrer noopener">
+        Swiss Implementation Guidelines QR-bill v2.3</a> published by SIX
+        Interbank Clearing. The payload is the Swiss Payments Code (SPC):
+        a UTF-8 string with a fixed line order, embedded in a Model-2 QR
+        symbol with error-correction level M and a centered Swiss cross.
+      </p>
+      <p>
+        For the field-level reference used by the site's validators, see
+        <a href="/docs/SWISS_QR_SPEC.md">docs/SWISS_QR_SPEC.md</a> in the
+        repository.
+      </p>
+
+      <h2>What does it validate?</h2>
+      <ul>
+        <li><strong>IBAN</strong> — structure, country (CH/LI only), and ISO&nbsp;13616 mod-97 check.</li>
+        <li><strong>QR-IBAN</strong> — automatically detected; required when the reference type is QRR.</li>
+        <li><strong>QR-Reference</strong> — 27 digits with Modulo-10 recursive check digit.</li>
+        <li><strong>Creditor Reference</strong> — ISO&nbsp;11649 (<code>RF</code> + 2-digit mod-97-10 check).</li>
+        <li><strong>Amount</strong> — 0.01–999&nbsp;999&nbsp;999.99, two decimals, CHF or EUR.</li>
+        <li><strong>Field lengths</strong> — every text field is capped to the spec's maximum.</li>
+        <li><strong>Character set</strong> — characters outside the QR-bill Latin subset are stripped.</li>
+      </ul>
+
+      <h2>Privacy</h2>
+      <p>
+        The page is a static HTML/CSS/JS bundle hosted on Cloudflare Pages.
+        Once the page has loaded, the QR is generated entirely client-side
+        and is never transmitted. There is no telemetry, no cookies, and no
+        third-party scripts other than the QR-code library loaded from a
+        public CDN. We do not store your IBAN, debtor information, or any
+        other field.
+      </p>
+
+      <h2>Limitations &amp; disclaimer</h2>
+      <p>
+        This is a community tool. It produces payloads that conform to the
+        public Swiss QR-bill specification, but no warranty is given that a
+        specific eBanking app will accept a specific payload. Always scan a
+        new code with your own bank before sharing it widely. The site does
+        not process or settle any payments — it only encodes the data into
+        the standard QR format.
+      </p>
+
+      <h2>Source code</h2>
+      <p>
+        The full source is on
+        <a href="https://github.com/gcameron00/qrcode4payment" rel="noreferrer noopener">GitHub</a>.
+        Contributions, bug reports, and example payloads are welcome.
+      </p>
+
+      <p><a href="/">&larr; Back to the generator</a></p>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        <a href="/">Generator</a>
+        &middot;
+        <a href="https://github.com/gcameron00/qrcode4payment">Source on GitHub</a>
+        &middot;
+        Swiss QR-bill v2.3
+      </p>
+    </footer>
   </body>
 </html>
