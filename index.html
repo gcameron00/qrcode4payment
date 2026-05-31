@@ -1,17 +1,232 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>Home</title>
+    <meta name="description" content="Generate Swiss QR-bill payment codes in your browser. No tracking, no server, no framework." />
+    <title>qrcode4payment — Swiss QR-bill generator</title>
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/assets/css/styles.css">
-    <script defer src="/assets/js/main.js"></script>
+    <!--
+      QR generator: qrcode-generator by Kazuhiko Arase (MIT).
+      To pin this dependency, compute its SHA-384 and add an `integrity`
+      attribute; or vendor the file to /assets/vendor/. See docs/IMPLEMENTATION_PLAN.md.
+    -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" crossorigin="anonymous"></script>
+    <script type="module" src="/assets/js/main.js"></script>
   </head>
   <body>
-    <h1>It works 🎉</h1>
-    <p>This site is deployed using Cloudflare Pages.</p>
-    <p><a href="/about/">About</a></p>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a href="/" class="brand">
+          <span class="brand-mark" aria-hidden="true">QR</span>
+          <span class="brand-name">qrcode4payment</span>
+        </a>
+        <nav>
+          <a href="/about/">About</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="form-pane">
+        <h1>Swiss QR-bill generator</h1>
+        <p class="lead">
+          Fill in the form below to generate a payment QR code that follows the
+          Swiss QR-bill v2.3 standard. Your data never leaves this browser.
+        </p>
+
+        <div id="global-error" class="alert alert-error" role="alert" hidden></div>
+
+        <form id="qr-form" novalidate>
+          <fieldset>
+            <legend>Account &amp; creditor</legend>
+
+            <div class="field">
+              <label for="iban">IBAN <span class="req">*</span></label>
+              <input id="iban" name="iban" type="text" autocomplete="off"
+                     spellcheck="false" inputmode="text" required
+                     placeholder="CH93 0076 2011 6238 5295 7" />
+              <small class="hint" id="iban-hint"></small>
+              <small class="error" data-error-for="iban"></small>
+            </div>
+
+            <div class="field">
+              <label for="creditor-name">Name <span class="req">*</span></label>
+              <input id="creditor-name" name="creditor-name" type="text" maxlength="70" required />
+              <small class="error" data-error-for="creditor-name"></small>
+            </div>
+
+            <div class="row">
+              <div class="field grow">
+                <label for="creditor-street">Street</label>
+                <input id="creditor-street" name="creditor-street" type="text" maxlength="70" />
+              </div>
+              <div class="field">
+                <label for="creditor-building">No.</label>
+                <input id="creditor-building" name="creditor-building" type="text" maxlength="16" />
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="creditor-postal">Postal code <span class="req">*</span></label>
+                <input id="creditor-postal" name="creditor-postal" type="text" maxlength="16" required />
+                <small class="error" data-error-for="creditor-postal"></small>
+              </div>
+              <div class="field grow">
+                <label for="creditor-town">Town <span class="req">*</span></label>
+                <input id="creditor-town" name="creditor-town" type="text" maxlength="35" required />
+                <small class="error" data-error-for="creditor-town"></small>
+              </div>
+              <div class="field">
+                <label for="creditor-country">Country <span class="req">*</span></label>
+                <input id="creditor-country" name="creditor-country" type="text" maxlength="2" value="CH"
+                       pattern="[A-Za-z]{2}" required />
+                <small class="error" data-error-for="creditor-country"></small>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Amount</legend>
+            <div class="row">
+              <div class="field grow">
+                <label for="amount">Amount (leave empty for open amount)</label>
+                <input id="amount" name="amount" type="text" inputmode="decimal"
+                       pattern="[0-9]+([.,][0-9]{1,2})?" placeholder="0.00" />
+                <small class="error" data-error-for="amount"></small>
+              </div>
+              <div class="field">
+                <label for="currency">Currency <span class="req">*</span></label>
+                <select id="currency" name="currency" required>
+                  <option value="CHF">CHF</option>
+                  <option value="EUR">EUR</option>
+                </select>
+                <small class="error" data-error-for="currency"></small>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Reference</legend>
+            <div class="radio-row">
+              <label class="radio">
+                <input type="radio" name="reference-type" value="NON" checked />
+                <span>None</span>
+              </label>
+              <label class="radio">
+                <input type="radio" name="reference-type" value="QRR" />
+                <span>QR-Reference (QRR)</span>
+              </label>
+              <label class="radio">
+                <input type="radio" name="reference-type" value="SCOR" />
+                <span>Creditor Reference (SCOR)</span>
+              </label>
+            </div>
+            <small class="error" data-error-for="reference-type"></small>
+
+            <div class="field">
+              <label id="reference-value-label" for="reference-value">Reference (none — leave blank)</label>
+              <input id="reference-value" name="reference-value" type="text" autocomplete="off"
+                     spellcheck="false" />
+              <small class="error" data-error-for="reference-value"></small>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Debtor (optional)</legend>
+            <p class="muted">
+              Pre-fill the payer's address. Leave blank for an open invoice the
+              payer fills in themselves.
+            </p>
+
+            <div class="field">
+              <label for="debtor-name">Name</label>
+              <input id="debtor-name" name="debtor-name" type="text" maxlength="70" />
+            </div>
+
+            <div class="row">
+              <div class="field grow">
+                <label for="debtor-street">Street</label>
+                <input id="debtor-street" name="debtor-street" type="text" maxlength="70" />
+              </div>
+              <div class="field">
+                <label for="debtor-building">No.</label>
+                <input id="debtor-building" name="debtor-building" type="text" maxlength="16" />
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="debtor-postal">Postal code</label>
+                <input id="debtor-postal" name="debtor-postal" type="text" maxlength="16" />
+              </div>
+              <div class="field grow">
+                <label for="debtor-town">Town</label>
+                <input id="debtor-town" name="debtor-town" type="text" maxlength="35" />
+              </div>
+              <div class="field">
+                <label for="debtor-country">Country</label>
+                <input id="debtor-country" name="debtor-country" type="text" maxlength="2"
+                       pattern="[A-Za-z]{2}" placeholder="CH" />
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Message (optional)</legend>
+            <div class="field">
+              <label for="message">Unstructured message</label>
+              <textarea id="message" name="message" maxlength="140" rows="2"
+                        placeholder="e.g. Invoice 2026-0042, thanks!"></textarea>
+            </div>
+            <div class="field">
+              <label for="bill-info">Bill information (structured)</label>
+              <input id="bill-info" name="bill-info" type="text" maxlength="140"
+                     placeholder="e.g. //S1/10/10201409/11/...  (Swico syntax)" />
+            </div>
+          </fieldset>
+
+          <div class="actions">
+            <button type="submit" class="btn btn-primary">Generate QR code</button>
+          </div>
+        </form>
+      </section>
+
+      <aside id="result" class="result-pane" hidden>
+        <h2>Your QR code</h2>
+        <div class="canvas-frame">
+          <canvas id="qr-canvas" width="1024" height="1024" aria-label="Swiss QR-bill"></canvas>
+        </div>
+
+        <div class="download-row">
+          <button id="download-png" type="button" class="btn">Download PNG</button>
+          <button id="download-svg" type="button" class="btn">Download SVG</button>
+        </div>
+
+        <details class="payload-details">
+          <summary>Show raw SPC payload</summary>
+          <textarea id="payload-output" rows="10" readonly></textarea>
+          <button id="copy-payload" type="button" class="btn btn-small">Copy payload</button>
+        </details>
+
+        <p class="muted small">
+          Always test the QR code with your own bank before sharing it widely.
+          See <a href="/about/">About</a> for details on the standard.
+        </p>
+      </aside>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        <a href="/about/">About</a>
+        &middot;
+        <a href="https://github.com/gcameron00/qrcode4payment">Source on GitHub</a>
+        &middot;
+        Swiss QR-bill v2.3
+      </p>
+    </footer>
   </body>
 </html>
